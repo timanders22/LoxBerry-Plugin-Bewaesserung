@@ -721,7 +721,7 @@ function bw_pruefungen()
     }
 
     /* Die Marke "Aktualisierung laeuft". Zu jeder Regel gehoert das
-     * Werkzeug, das sie findet (CLAUDE.md 6). Erreichbar ist dieser Reiter
+     * Werkzeug, das sie findet (Hausregeln 6). Erreichbar ist dieser Reiter
      * nur, solange sie NICHT gilt - die Seite haelt sonst schon am Eingang
      * an (index.php). Uebrig bleibt der Fall "liegt noch da, gilt aber
      * nicht mehr": eine abgebrochene Installation. */

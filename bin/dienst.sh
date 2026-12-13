@@ -351,7 +351,7 @@ laeuft() {
 #                                Installation darf den Dienst nicht fuer
 #                                immer stilllegen)
 #   keine lesbare Uhr            -> die Pruefung faellt GESCHLOSSEN aus
-#                                (CLAUDE.md 4; Fall C6)
+#                                (Hausregeln 4; Fall C6)
 #   BW_START_TROTZ_MARKE=1       -> Ausnahme fuer postinstall.sh (Fall C10)
 # Bauart: LoxBerry-Plugin-Govee-0.9.19 (marke_sperrt).
 marke_sperrt() {
