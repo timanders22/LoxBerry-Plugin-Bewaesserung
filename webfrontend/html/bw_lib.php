@@ -4396,7 +4396,8 @@ function bw_ventil_befehl($teil, $wert, $quelle = 'mqtt')
         if (!bw_dienst_pid()) { return $ab('DIENST_STEHT'); }
     }
     $s = (string) $z['schluessel'];
-    $datei = bw_paths()['datadir'] . '/ventil_hand/' . sprintf('%d_%s.json', time(), bin2hex(random_bytes(4)));
+    $uhr = explode(' ', microtime());
+    $datei = bw_paths()['datadir'] . '/ventil_hand/' . sprintf('%d_%06d_%s.json', (int) $uhr[1], min(999999, (int) ((float) $uhr[0] * 1000000)), bin2hex(random_bytes(4)));
     if (!bw_json_schreiben($datei, array('zone' => $s, 'minuten' => $min, 'ts' => time(), 'quelle' => $q), 0664)) {
         return $ab('NICHT_GESPEICHERT');
     }
