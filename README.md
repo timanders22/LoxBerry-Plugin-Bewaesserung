@@ -5,12 +5,20 @@ Standardverfahren **FAO-56**, wie viel Wasser der Boden je Zone verloren hat,
 zieht den erwarteten Regen der nächsten Tage ab und sagt Loxone, wie viele
 Durchläufe heute Nacht nötig sind.
 
-> **Fassung 0.9.66 — ungeprüft im Betrieb.** Die Rechnung selbst ist gegen das
+> **Fassung 0.9.67 — ungeprüft im Betrieb.** Die Rechnung selbst ist gegen das
 > veröffentlichte Rechenbeispiel aus FAO-56 geprüft; ob die Messwertzuordnung
 > zu Ihrer Wetterstation passt, zeigt erst der Betrieb. Diese Angabe stand bis
 > 0.9.6 auf „0.9.0“ und bis 0.9.18 auf „0.9.7“ — sechs
 > und dann elf Fassungen lang. Sie gehört zu den vier Stellen, die
 > `Werkzeuge/fassung_setzen.py` mitzieht.
+
+## Neu in 0.9.67
+
+- **Neuer Reiter „Schaubild“:** Er zeigt je Zone den Füllstand des Bodens mit der Schwelle, ab der gegossen wird, den Gießplan der Nacht als Zeitleiste und Verdunstung und Regen der letzten 30 Tage. Pause, „jetzt rechnen“ und die Ventile von GARDENA-Zonen lassen sich dort bedienen; Schalten ist ab Werk aus, die vorhandenen Freigaben und Sperren gelten weiter. Der Probelauf nennt Thema und Wert für Loxone und sagt, was den Befehl gerade aufhielte; die letzten 20 Befehle stehen darunter.
+- **Berichtigt:** Die Testzeile „Führen Dienst und Oberfläche dieselben Vorgaben?“ war rot, weil der Dienst den Namen `meldung` nicht kannte.
+- Beschriftungen sind mit ihrem Eingabefeld verbunden: Ein Klick auf den Text setzt den Cursor in das Feld, und ein Vorleseprogramm nennt es.
+- Kommt ein Eingabewert als Liste statt als Text, antwortet das Plugin mit „400“ und einer Erklärung statt mit einer PHP-Meldung.
+- Reiter *Test*: Ist ein Eintrag der Sprachausgabe ungültig, nennt die Prüfzeile ihn samt Grund. Bisher stand dort nur, dass die Ansage aus ist.
 
 ## Neu in 0.9.66
 
@@ -958,7 +966,7 @@ also 7,85 ml.
     bin/ventil.py             GARDENA-Ventile direkt (Einstellung, ab Werk aus)
     templates/quellen.json    Messgrößen, Vorlagen, Einheiten — EINE Datei
     templates/pflanzen.json   Kc, Zr, p, Bodenkennwerte, Regnertypen
-    webfrontend/htmlauth/     Oberfläche (acht Reiter)
+    webfrontend/htmlauth/     Oberfläche (neun Reiter)
     webfrontend/html/         Endpunkt (nur lesend) + Bibliothek
 
 Kein Pflichtpaket. `paho-mqtt` ist freiwillig und nur für MQTT-Quellen nötig.

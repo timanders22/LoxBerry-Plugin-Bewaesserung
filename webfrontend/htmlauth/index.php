@@ -19,6 +19,13 @@
  * mitschickt - sonst laufen zwei Zweige auf einen Druck.
  */
 
+require_once __DIR__ . '/eingaben.php';
+eingaben_pruefen(array('einheit' => 1, 'pfad' => 1, 'thema' => 1, 'tts_ziel_art' => 1, 'tts_ziel_ein' => 1, 'tts_ziel_laut' => 1,
+    'tts_ziel_loeschen' => 1, 'tts_ziel_sprache' => 1, 'tts_ziel_wo' => 1, 'weg' => 1, 'z_abfluss' => 1, 'z_ausgabe' => 1,
+    'z_bepflanzung' => 1, 'z_boden' => 1, 'z_dauer' => 1, 'z_durchfluss' => 1, 'z_feuchte' => 1, 'z_flaeche' => 1,
+    'z_gardena_ventil' => 1, 'z_giess_art' => 1, 'z_giess_thema' => 1, 'z_hoehe_pflanze' => 1, 'z_loeschen' => 1,
+    'z_mikroklima' => 1, 'z_name' => 1, 'z_pflanzdatum' => 1, 'z_rate' => 1, 'z_regner' => 1, 'z_schluessel' => 1,
+    'z_sensor_gewicht' => 1, 'z_theta_fc' => 1, 'z_theta_wp' => 1, 'z_wichtigkeit' => 1, 'z_zyklus' => 1));
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
 
 /* Welche Lage gilt, entscheidet der eigene Ablageort, nicht die Reihenfolge
@@ -95,7 +102,7 @@ if ($bw_mk_gilt) {
 
 /* Positivliste: jeder Reiter MUSS hier stehen, sonst springt die Seite nach
  * jedem Absenden zurueck auf Einstellungen. */
-$bw_muster = '/^tab-(settings|sources|zones|history|mqtt|loxone|test|log)$/';
+$bw_muster = '/^tab-(settings|schaubild|sources|zones|history|mqtt|loxone|test|log)\z/';
 $bw_tab = 'tab-settings';
 if (isset($_POST['activetab']) && preg_match($bw_muster, (string) $_POST['activetab'])) {
     $bw_tab = (string) $_POST['activetab'];
@@ -164,6 +171,16 @@ $bw_kommazahl = function ($s) {
  * Reihenfolge: Bibliothek, Konfiguration, Wachposten, Reiterwahl,
  * ALLE Handler samt Downloads, dann erst lbheader(), dann HTML.
  * ================================================================== */
+/* ---------------- Schaubild (schaubild.php, schaubild_linie.php) ---------------- */
+$bw_sb = require __DIR__ . '/schaubild_linie.php';
+$bw_sb_felder = bw_fmt() . '<input data-role="none" type="hidden" name="activetab" value="tab-schaubild">';
+if (!$bw_post) { schaubild_abruf($bw_sb, $bw_sb_felder); }
+if ($bw_post && isset($_POST['action']) && $_POST['action'] === 'schaubild') {
+    list($bw_sb_ok, $bw_sb_satz) = schaubild_absenden($bw_sb, $_POST);
+    if ($bw_sb_ok) { $bw_meldungen[] = bw_e($bw_sb_satz); } else { $bw_misserfolg[] = bw_e($bw_sb_satz); }
+    $bw_tab = 'tab-schaubild';
+}
+
 /* ---------------- Loxone-Vorlage ---------------- */
 if ($bw_post && isset($_POST['vorlage_laden'])) {
     list($bw_name, $bw_xml) = bw_vorlage();
@@ -1582,6 +1599,7 @@ if ($bw_rahmen) {
 
 <div class="sm-tabs">
   <a href="index.php?form=settings" class="sm-tab<?= $bw_tab === 'tab-settings' ? ' sm-active' : '' ?>" data-ziel="tab-settings"><?= bw_e(bw_t('REITER.EINSTELLUNGEN')) ?></a>
+  <a href="index.php?form=schaubild" class="sm-tab<?= $bw_tab === 'tab-schaubild' ? ' sm-active' : '' ?>" data-ziel="tab-schaubild"><?= bw_e(bw_t('SCHAUBILD.REITER')) ?></a>
   <a href="index.php?form=sources" class="sm-tab<?= $bw_tab === 'tab-sources' ? ' sm-active' : '' ?>" data-ziel="tab-sources"><?= bw_e(bw_t('REITER.QUELLEN')) ?></a>
   <a href="index.php?form=zones" class="sm-tab<?= $bw_tab === 'tab-zones' ? ' sm-active' : '' ?>" data-ziel="tab-zones"><?= bw_e(bw_t('REITER.ZONEN')) ?></a>
   <a href="index.php?form=history" class="sm-tab<?= $bw_tab === 'tab-history' ? ' sm-active' : '' ?>" data-ziel="tab-history"><?= bw_e(bw_t('REITER.VERLAUF')) ?></a>
@@ -1850,6 +1868,11 @@ if ($bw_rahmen) {
 </div>
 
 <!-- ============ Quellen ============ -->
+<div class="sm-seite<?= $bw_tab === 'tab-schaubild' ? ' sm-active' : '' ?>" id="tab-schaubild">
+<h2><?= bw_e(bw_t('SCHAUBILD.REITER')) ?></h2>
+<?= schaubild_reiter_html($bw_sb, $bw_sb_felder) ?>
+</div>
+
 <div class="sm-seite<?= $bw_tab === 'tab-sources' ? ' sm-active' : '' ?>" id="tab-sources">
 <h2><?= bw_e(bw_t('QUELL.H_TITEL')) ?></h2>
 <div class="sm-legende">
@@ -3088,6 +3111,7 @@ if (!$bw_zeilen) { ?>
 	zeige(<?= json_encode($bw_tab) ?>);
 })();
 </script>
+<script src="beschriftung.js?v=<?= (int) @filemtime(__DIR__ . '/beschriftung.js') ?>" defer></script>
 
 <?php
 if ($bw_rahmen) {

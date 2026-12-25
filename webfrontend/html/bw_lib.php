@@ -46,6 +46,7 @@ require_once __DIR__ . '/meldung.php';     // Statusmeldungen an SignalBot (seit
  * und "Einstellungen zurueckspielen" wie in allen Linien des Hauses; die Beschreibung dieser Linie steht in
  * bw_sicherung_beschreibung(). Die Abschrift weist einen direkten Aufruf ueber den Webserver mit 403 ab. */
 require_once __DIR__ . '/sicherung.php';
+require_once __DIR__ . '/schaubild.php';
 require_once __DIR__ . '/haus_bereiche.php';     // gemeinsame Bereiche unter haus/ (seit 0.9.63, Regeln/07)
 
 
@@ -228,6 +229,7 @@ function bw_vorgaben()
         // Der Dienst fuehrt 'tts' nur als Namen (seine Vorgaben stehen nur hier).
         'ansage_ende' => 1, 'ansage_ventil' => 1, 'ansage_sperre' => 1,     // ansage_sperre: 0.9.49
         'meldung' => meld_vorgaben(bw_meld_anlaesse(), bw_meld_haken_vorgabe()),     // 0.9.63: Meldungen an SignalBot, ab Werk aus
+        'schaubild' => schaubild_vorgaben(),
         'tts' => ansage_werk_block(),
         // 0.9.57 (Regeln/05 "Was ein gemeinsames Modul in die Konfiguration schreibt ..."): die beiden Schluessel, die
         // die Sprachausgabe seit 0.9.46 in bewaesserung.json schreibt - ansage_regeln (Formular "Wann gesprochen
@@ -2805,6 +2807,7 @@ function bw_grenzen()
 function bw_wert_pruefen($k, $w)
 {
     if ($k === 'meldung') { return !meld_block_pruefen($w, bw_meld_anlaesse()); }     // 0.9.63: Meldungen an SignalBot
+    if ($k === 'schaubild') { return schaubild_block_ok($w); }
     $v = bw_vorgaben();
     if (!array_key_exists($k, $v)) { return false; }
     $soll = $v[$k];
@@ -3568,7 +3571,8 @@ function bw_sicherung_spaet_schluessel()
                  'ansage_regeln',                                                // seit 0.9.46, nur nach Speichern
                  'ansage_sperre',                                                // seit 0.9.49
                  'befehl_ventil_ein', 'befehl_ventil_max_min',                   // seit 0.9.52
-                 'zisterne_einheit', 'zisterne_volumen_l', 'zisterne_reserve_prozent');     // seit 0.9.52
+                 'zisterne_einheit', 'zisterne_volumen_l', 'zisterne_reserve_prozent',     // seit 0.9.52
+                 'schaubild');
 }
 
 /**
@@ -3626,6 +3630,7 @@ function bw_sicherung_beschreibung()
         /* "Wann gesprochen wird" (seit 0.9.46): ungueltig = abgewiesen (seit 0.9.49), gueltig = in der Form von
          * ansage_regeln_wert() uebernommen. */
         'meldung' => meld_sicherung_knoten(bw_meld_anlaesse(), bw_meld_k()),     // 0.9.63
+        'schaubild' => schaubild_sicherung_knoten(array('t' => 'bw_t')),
         'ansage_regeln' => sicherung_block(array_keys(ansage_regeln_vorgaben())) + array(
             'pruefen' => function ($w) {
                 $g = '';

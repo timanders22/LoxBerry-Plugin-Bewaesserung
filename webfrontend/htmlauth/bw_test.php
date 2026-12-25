@@ -1103,6 +1103,9 @@ function bw_pruefungen()
                  : sprintf(bw_t('TEST.A_GRUENDE_OK'), count($gruende)));
     }
 
+    list($sb_ok, $sb_satz) = schaubild_pruefzeile(require __DIR__ . '/schaubild_linie.php');
+    $zeilen[] = bw_pruefzeile($sb_ok ? 1 : 0, bw_t('SCHAUBILD.PRUEFUNG'), bw_e($sb_satz));
+
     // Reiter, Bereiche und Positivliste gegeneinander - das prueft
     // hausstandard_pruefen.py nicht mehr, seit die Klassen zusammengesetzt
     // sind. Wer eine Pruefung blind macht, ersetzt sie.

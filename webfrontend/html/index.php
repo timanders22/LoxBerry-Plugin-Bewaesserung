@@ -41,6 +41,8 @@
  * der Wasser aufdrehen kann, waere eine Angriffsflaeche ohne Gegenwert.
  */
 
+require_once __DIR__ . '/eingaben.php';
+eingaben_pruefen();
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
 require_once __DIR__ . '/bw_lib.php';
 
@@ -57,7 +59,7 @@ $bw_soll = trim((string) $bw_cfg['aktionstoken']);
  * ohne Kenntnis erraten (Pruefbericht Code, C8). Alles andere ist ein
  * leeres Token und endet unten mit 403. */
 $bw_ist = (isset($_GET['token']) && is_string($_GET['token'])
-           && preg_match('/^[A-Za-z0-9_.\-]{1,64}$/', $_GET['token']) === 1)
+           && preg_match('/^[A-Za-z0-9_.\-]{1,64}\z/', $_GET['token']) === 1)
     ? $_GET['token'] : '';
 
 /* Die Tokenprobe steht unmittelbar hinter dem Einlesen und VOR jeder
