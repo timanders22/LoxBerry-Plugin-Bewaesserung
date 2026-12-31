@@ -38,6 +38,15 @@ import fao56
 # Eine Zone rechnen
 # --------------------------------------------------------------------------
 
+def _zahl_oder_vorgabe(wert, vorgabe: float) -> float:
+    """Die Vorgabe nur, wenn NICHTS eingetragen ist. Eine 0 ist ein Eintrag.
+
+    'wert or vorgabe' macht aus der 0 die Vorgabe: aus "keine Pause" wurden
+    45 Minuten, aus Sensorgewicht 0 wurde 0,5.
+    """
+    return float(vorgabe if wert is None or wert == "" else wert)
+
+
 def _datum_oder_none(wert) -> datetime.date | None:
     """Ein Datum JJJJ-MM-TT lesen; alles andere ergibt None (0.9.49)."""
     if not isinstance(wert, str) or len(wert) != 10:
@@ -226,7 +235,7 @@ def zone_rechnen(zone: dict, verlauf: list[dict], vorschau: list[dict],
         if theta > 1.0:
             theta = theta / 100.0
         dr_gemessen = fao56.dr_aus_bodenfeuchte(theta, fc, zr)
-        gewicht = max(0.0, min(1.0, float(zone.get("sensor_gewicht") or 0.5)))
+        gewicht = max(0.0, min(1.0, _zahl_oder_vorgabe(zone.get("sensor_gewicht"), 0.5)))
         dr = (1.0 - gewicht) * dr_gerechnet + gewicht * dr_gemessen
         abweichung = dr_gemessen - dr_gerechnet
         if abs(abweichung) > 0.35 * taw_mm:
@@ -360,7 +369,7 @@ def plan_bauen(zonen: list[dict], ergebnisse: dict, cfg: dict) -> dict:
     """
     dauer_s = max(30, int(cfg.get("zonendauer_s") or 240))
     dauer_max_s = max(dauer_s, int(cfg.get("zonendauer_max_s") or 1800))
-    pause_min = max(0, int(cfg.get("pause_min") or 45))
+    pause_min = max(0, int(_zahl_oder_vorgabe(cfg.get("pause_min"), 45)))
     von = str(cfg.get("fenster_von") or "22:00")
     bis = str(cfg.get("fenster_bis") or "08:00")
     grenze = max(1, min(24, int(cfg.get("max_durchlaeufe") or 8)))
@@ -1099,6 +1108,22 @@ def selbstpruefung() -> list[tuple[bool, str]]:
     e.append((ohne["dr"] == 40.0, "Ohne Sensor bleibt der gerechnete Stand"))
     halb = zone_rechnen(dict(zone, dr=40.0, bodenfeuchte=0.27, sensor_gewicht=0.5), [], [], cfg)
     p("Halbes Gewicht mittelt", halb["dr"], 20.0, 0.001)
+
+    # Gewicht 0 ist im Formular erlaubt und heisst: der Sensor zaehlt nicht mit.
+    null = zone_rechnen(dict(zone, dr=40.0, bodenfeuchte=0.27, sensor_gewicht=0.0), [], [], cfg)
+    p("Gewicht 0: der gerechnete Stand bleibt", null["dr"], 40.0, 0.001)
+    leer_g = zone_rechnen(dict(zone, dr=40.0, bodenfeuchte=0.27), [], [], cfg)
+    p("Ohne Eintrag gilt das Gewicht 0,5", leer_g["dr"], 20.0, 0.001)
+
+    # Pause 0 ist im Formular erlaubt (Leitungswasser, kein Brunnen).
+    z_p = [dict(zone, im_zyklus=1)]
+    e_p = {"rasen": zone_rechnen(dict(zone, dr=70.0), [], [{"et0": 5.0, "regen": 0.0}], cfg)}
+    pl_0 = plan_bauen(z_p, e_p, dict(cfg, pause_min=0, max_durchlaeufe=24))
+    pl_l = plan_bauen(z_p, e_p, dict(cfg, pause_min=None, max_durchlaeufe=24))
+    e.append((pl_0["takt_minuten"] == 4.0 and pl_0["moegliche_durchlaeufe"] == 24
+              and pl_l["takt_minuten"] == 49.0,
+              "Pause 0: %d Durchlaeufe moeglich, ohne Eintrag (45 min) %d"
+              % (pl_0["moegliche_durchlaeufe"], pl_l["moegliche_durchlaeufe"])))
 
     # Prozentangabe des Sensors wird erkannt
     proz = zone_rechnen(dict(zone, dr=40.0, bodenfeuchte=27.0, sensor_gewicht=1.0), [], [], cfg)
