@@ -284,7 +284,7 @@ def open_meteo(breite: float, laenge: float, zeitzone: str = "auto",
         "longitude": "%.4f" % laenge,
         "daily": ("et0_fao_evapotranspiration,precipitation_sum,"
                   "precipitation_probability_max,temperature_2m_max,"
-                  "temperature_2m_min,wind_speed_10m_max,"
+                  "temperature_2m_min,wind_speed_10m_max,wind_speed_10m_mean,"
                   "shortwave_radiation_sum,relative_humidity_2m_max,"
                   "relative_humidity_2m_min"),
         "past_days": str(max(0, min(92, rueckwaerts))),
@@ -321,7 +321,10 @@ def open_meteo(breite: float, laenge: float, zeitzone: str = "auto",
             "regen_wahrsch": zahl(g("precipitation_probability_max")),
             "tmax": zahl(g("temperature_2m_max")),
             "tmin": zahl(g("temperature_2m_min")),
+            # Der Hoechstwert gilt fuer die Windsperre, das Tagesmittel fuer
+            # die Verdunstung.
             "wind_kmh": zahl(g("wind_speed_10m_max")),
+            "wind_mittel_kmh": zahl(g("wind_speed_10m_mean")),
             "strahlung_mj": zahl(g("shortwave_radiation_sum")),
             "rh_max": zahl(g("relative_humidity_2m_max")),
             "rh_min": zahl(g("relative_humidity_2m_min")),
@@ -713,10 +716,11 @@ def messwerte_zusammenstellen(sammler: Sammler, online_heute: dict | None,
                 m[g] = online_heute[fuer_online[g]]
                 herkunft[g] = "open-meteo"
                 continue
-            if g == "wind" and online_heute.get("wind_kmh") is not None:
-                # Open-Meteo liefert die 10-m-Boe in km/h; fao56 rechnet sie
-                # ueber wind_hoehe auf 2 m herunter.
-                m["wind"] = float(online_heute["wind_kmh"]) / 3.6
+            if g == "wind" and online_heute.get("wind_mittel_kmh") is not None:
+                # FAO-56 rechnet mit dem TAGESMITTEL (siehe AGGREGAT). Hier stand
+                # der Wert der windigsten Stunde ('wind_kmh'). Angaben in km/h auf
+                # 10 m; fao56 rechnet sie ueber wind_hoehe auf 2 m herunter.
+                m["wind"] = float(online_heute["wind_mittel_kmh"]) / 3.6
                 m["wind_hoehe"] = 10.0
                 herkunft[g] = "open-meteo"
                 continue
@@ -936,7 +940,7 @@ def selbstpruefung() -> list[tuple[bool, str]]:
               "Veralteter HTTP-Wert wird verworfen statt endlos weitergereicht"))
 
     online = {"tmin": 11.0, "tmax": 24.0, "rh_min": 40, "rh_max": 90,
-              "wind_kmh": 18.0, "strahlung_mj": 22.0, "regen": 3.2}
+              "wind_kmh": 36.0, "wind_mittel_kmh": 18.0, "strahlung_mj": 22.0, "regen": 3.2}
     s2 = Sammler({"felder": {"tmax": {"weg": "mqtt", "thema": "a"}}}, {"einheiten": tab})
     s2.mqtt_setzen("a", "27.7")
     z = messwerte_zusammenstellen(s2, online, {"breite": 48.5, "hoehe": 400})
@@ -945,7 +949,7 @@ def selbstpruefung() -> list[tuple[bool, str]]:
     e.append((z["messwerte"]["tmin"] == 11.0 and z["herkunft"]["tmin"] == "open-meteo",
               "Fehlende Groesse faellt EINZELN auf Open-Meteo zurueck"))
     e.append((abs(z["messwerte"]["wind"] - 5.0) < 0.001 and z["messwerte"]["wind_hoehe"] == 10.0,
-              "Wind aus Open-Meteo: km/h in m/s, Messhoehe 10 m gemerkt"))
+              "Wind aus Open-Meteo: Tagesmittel statt Hoechstwert, km/h in m/s, 10 m"))
     e.append((abs(z["messwerte"]["strahlung_wm2"] - 254.6) < 1.0,
               "22 MJ/m2 sind rund 255 W/m2 im Tagesmittel: %.0f"
               % z["messwerte"]["strahlung_wm2"]))
