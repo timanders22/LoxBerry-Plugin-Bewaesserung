@@ -63,6 +63,38 @@ def pflanzdatum_ungueltig(wert, heute: datetime.date) -> bool:
     return wert not in (None, "") and pflanzdatum_lesen(wert, heute) is None
 
 
+# So viele Tage reicht die Bilanz mindestens zurueck.
+RUECKBLICK_TAGE = 14
+
+
+def rueckblick(tage: dict, schluessel: str, wasser_bekannt: bool = False) -> list:
+    """Ab welchem Tag die Bilanz einer Zone gerechnet wird: die Datumsliste.
+
+    Die Bilanz beginnt mit einem vollen Boden. Reicht sie nur 14 Tage zurueck,
+    zaehlt jedes aeltere Defizit nicht mehr, und mehr als die Verdunstung von
+    14 Tagen kann nie zusammenkommen. Eine tief wurzelnde Zone braucht laenger
+    bis zu ihrem Ausloeser (Hecke in Lehm: RAW 78 mm, 14 Tage mit ET0 4 mm
+    ergeben 50 mm): sie bekam auch nach Monaten ohne Regen kein Wasser.
+
+    Weiter zurueck geht es nur, soweit bekannt ist, was die Zone bekommen hat.
+    Sonst zaehlte jede Gabe, von der niemand berichtet, als Defizit:
+
+      - ab dem ersten Tag, an dem die Zone einen Eintrag 'bewaesserung' traegt
+        (auch 0,0), oder
+      - ueber den ganzen Verlauf, wenn die Zone noch keinen traegt, ihr Wasser
+        aber gebucht wuerde ('wasser_bekannt': Rueckmeldethema oder GARDENA).
+
+    Alle anderen Zonen rechnen wie bisher mit den letzten 14 Tagen.
+    """
+    alle = sorted(tage)
+    kurz = alle[-RUECKBLICK_TAGE:]
+    for i, datum in enumerate(alle):
+        b = tage[datum].get("bewaesserung") if isinstance(tage[datum], dict) else None
+        if isinstance(b, dict) and schluessel in b:
+            return alle[i:] if len(alle) - i > len(kurz) else kurz
+    return alle if wasser_bekannt else kurz
+
+
 def zone_rechnen(zone: dict, verlauf: list[dict], vorschau: list[dict],
                  cfg: dict, wetter: dict | None = None,
                  heute: datetime.date | None = None) -> dict:
@@ -1103,6 +1135,31 @@ def selbstpruefung() -> list[tuple[bool, str]]:
     # Prozentangabe des Sensors wird erkannt
     proz = zone_rechnen(dict(zone, dr=40.0, bodenfeuchte=27.0, sensor_gewicht=1.0), [], [], cfg)
     p("Sensor in Prozent statt m3/m3 erkannt", proz["dr"], 0.0, 0.001)
+
+    # Rueckblick: 60 trockene Tage, Hecke in Lehm (TAW 140 mm), ET0 4 mm.
+    hecke = {"schluessel": "h", "kc": 0.9, "zr": 1.0, "p": 0.5,
+             "theta_fc": 0.27, "theta_wp": 0.13}
+    beginn = datetime.date(2026, 6, 1)
+    lang = {(beginn + datetime.timedelta(days=i)).isoformat(): {"et0": 4.0, "regen": 0.0}
+            for i in range(60)}
+    morgen = [{"et0": 4.0, "regen": 0.0}] * 2
+    e.append((rueckblick(lang, "h") == sorted(lang)[-14:],
+              "Rueckblick ohne Rueckmeldung: 14 Tage wie bisher"))
+    e.append((len(rueckblick(lang, "h", True)) == 60,
+              "Rueckblick mit gebuchtem Wasser: der ganze Verlauf"))
+    r_l = zone_rechnen(hecke, [lang[t] for t in rueckblick(lang, "h", True)], morgen, cfg)
+    e.append((r_l["noetig"] == 1 and r_l["bedarf_mm"] > 0.5,
+              "Hecke nach 60 trockenen Tagen: Defizit %.0f mm, Bedarf %.0f mm"
+              % (r_l["dr"], r_l["bedarf_mm"])))
+    ab20 = {t: (dict(w, bewaesserung={"h": 0.0}) if i == 20 else w)
+            for i, (t, w) in enumerate(sorted(lang.items()))}
+    e.append((rueckblick(ab20, "h") == sorted(lang)[20:]
+              and rueckblick(ab20, "andere") == sorted(lang)[-14:],
+              "Rueckblick beginnt mit dem ersten gemeldeten Tag der Zone, auch bei 0 mm"))
+    ab55 = {t: (dict(w, bewaesserung={"h": 3.0}) if i == 55 else w)
+            for i, (t, w) in enumerate(sorted(lang.items()))}
+    e.append((rueckblick(ab55, "h") == sorted(lang)[-14:],
+              "Rueckblick ist nie kuerzer als 14 Tage"))
 
     # Unmoeglicher Boden wird benannt, nicht gerechnet
     schlecht = zone_rechnen(dict(zone, theta_fc=0.10, theta_wp=0.20), [], [], cfg)

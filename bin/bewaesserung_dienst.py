@@ -2890,6 +2890,21 @@ class VentilFaden(threading.Thread):
             _LOG.error("GARDENA-Lauf beim Beenden: %s", f, exc_info=True)
 
 
+def wasser_wird_gebucht(z: dict, cfg: dict) -> bool:
+    """Kaeme eine Gabe dieser Zone im Verlauf an? Fuer giessplan.rueckblick().
+
+    Ja, wenn ein Rueckmeldethema eingetragen ist oder das Plugin das
+    GARDENA-Ventil selbst oeffnet. Aus Laufzeit oder Durchlaeufen wird nur mit
+    Becherprobe eine Hoehe (siehe _giess_mm() und ventil_buchen()).
+    """
+    gemessen = bool(z.get("rate_gemessen")) and float(z.get("rate_mmh") or 0.0) > 0
+    if ventil.gardena_zone(z):
+        return gemessen and bool(int(cfg.get("gardena_ein") or 0)) and bool(int(z.get("im_zyklus") or 0))
+    if not str(z.get("giess_thema") or "").strip():
+        return False
+    return gemessen or str(z.get("giess_art") or "") == "mm"
+
+
 def rechnen(cfg: dict, sammler: quellen.Sammler | None = None) -> dict:
     """Einmal alles rechnen: Messwerte, ET0, Bilanz je Zone, Plan."""
     heute = datetime.date.today()
@@ -3091,7 +3106,6 @@ def rechnen(cfg: dict, sammler: quellen.Sammler | None = None) -> dict:
 
     # --- Bilanz je Zone ---
     v = verlauf_lesen()["tage"]
-    letzte = sorted(v)[-14:]
     vorschau = [nach_datum[d] for d in sorted(nach_datum)
                 if d > heute_s][:int(cfg["vorschautage"])]
 
@@ -3122,7 +3136,7 @@ def rechnen(cfg: dict, sammler: quellen.Sammler | None = None) -> dict:
         # die diese Zone bekommen hat. Ohne Rueckmeldung steht dort 0 - also
         # genau das, was bis 0.9.6 immer galt.
         verlauf_liste = []
-        for tag_s in letzte:
+        for tag_s in giessplan.rueckblick(v, s, wasser_wird_gebucht(z, cfg)):
             eintrag_t = dict(v[tag_s], datum=tag_s)
             bew = eintrag_t.get("bewaesserung")
             eintrag_t["bewaesserung"] = float((bew or {}).get(s, 0.0)) \
